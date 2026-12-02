@@ -97,7 +97,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent} /* 버튼에 마�
 /* Seoul Moments cinematic intro */
 body.intro-active{background:#101827;overflow:hidden}
 #introScreen{position:fixed;inset:0;z-index:9999;overflow:hidden;background:#111827;color:#f8e8c6;display:flex;align-items:center;justify-content:center}
-#introScreen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+#introScreen .intro-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.92)}
 #introScreen:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,25,.16),rgba(8,14,25,.05) 45%,rgba(8,14,25,.58))}
 .intro-content{position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 20px}
 .intro-brand{margin-top:auto;margin-bottom:auto;padding-top:8vh;text-shadow:0 3px 18px #130d08aa}
@@ -106,14 +106,14 @@ body.intro-active{background:#101827;overflow:hidden}
 .intro-seal{display:inline-grid;place-items:center;margin-top:18px;width:37px;height:37px;border:1px solid #d9ad55;border-radius:8px;background:linear-gradient(145deg,#8d201b,#4e100f);color:#f6d78c;font-family:serif;font-size:23px;box-shadow:0 4px 16px #0005}
 .intro-actions{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:auto;margin-bottom:7vh;width:100%}
 .intro-play{display:none;min-width:min(78vw,310px);padding:13px 22px;border:1px solid rgba(245,213,151,.9);border-radius:999px;background:rgba(20,28,42,.72);color:#f8e8c6;font-weight:700;font-size:14px;letter-spacing:.03em}
-.intro-actions{pointer-events:none}
+.intro-actions{pointer-events:auto}
 .intro-start{margin-top:0;margin-bottom:0;min-width:min(78vw,310px);padding:16px 26px;border:1px solid rgba(245,213,151,.9);border-radius:999px;background:linear-gradient(135deg,rgba(255,246,222,.82),rgba(219,187,132,.32));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#39291b;font-weight:750;font-size:17px;letter-spacing:.04em;box-shadow:0 8px 28px #0005,inset 0 1px 0 #fff9}
 .intro-start:active{transform:scale(.98)}
-#introScreen.intro-ended video{filter:brightness(.92)}
+#introScreen.intro-ended .intro-background{filter:brightness(.88)}
 .app{display:none}
 body.app-entered{overflow:auto;background:linear-gradient(135deg,#f1edf9,#eaf2f8 48%,#f9edf1)}
 body.app-entered .app{display:block}
-@media(min-aspect-ratio: 1/1){#introScreen video{object-position:center}.intro-brand{padding-top:4vh}.intro-actions{margin-bottom:5vh}}
+@media(min-aspect-ratio: 1/1){#introScreen .intro-background{object-position:center 42%}.intro-actions{margin-bottom:5vh}}
 
 
 /* Google account and Photo Spots entry */
@@ -220,16 +220,11 @@ body.app-entered .app{display:block}
 
 <body class="intro-active">
 <div id="introScreen" aria-label="Seoul Moments intro">
-  <video id="introVideo" autoplay muted playsinline webkit-playsinline preload="auto" poster="seoul-moments-intro-poster.jpg">
-    <source src="seoul-moments-intro.mp4" type="video/mp4">
-  </video>
+  <img class="intro-background" src="seoul-moments-hero.png" alt="Seoul Moments: a moonlit Korean courtyard with a rabbit and tiger">
   <div class="intro-content">
-    <div class="intro-brand">
-      <h1>Seoul<br>Moments</h1>
-      <div class="intro-seal" aria-label="정">情</div>
-      <div class="intro-sub">KOREA TRAVEL ASSISTANT</div>
+    <div class="intro-actions">
+      <button class="intro-start" type="button" onclick="enterSeoulMoments()">Start exploring</button>
     </div>
-    <div class="intro-actions" aria-hidden="true"></div>
   </div>
 </div>
  <!-- 화면 내용을 시작합니다. -->
@@ -1225,36 +1220,11 @@ async function copyInterpreterTranslation(){
 
 function enterSeoulMoments(){
   const intro=document.getElementById("introScreen");
-  const video=document.getElementById("introVideo");
-  if(video){try{video.pause();}catch(e){}}
   if(intro)intro.remove();
   document.body.classList.remove("intro-active");
   document.body.classList.add("app-entered");
   window.scrollTo(0,0);
 }
-function playSeoulIntro(){
-  const video=document.getElementById("introVideo");
-  if(!video)return;
-  video.muted=true;
-  video.playsInline=true;
-  const attempt=()=>{
-    const result=video.play();
-    if(result&&typeof result.catch==="function"){
-      result.catch(()=>{ /* 브라우저가 자동 재생을 차단하면 화면 터치로 재시도합니다. */ });
-    }
-  };
-  if(video.readyState>=2)attempt();
-  else video.addEventListener("canplay",attempt,{once:true});
-}
-(function initSeoulIntro(){
-  const video=document.getElementById("introVideo");
-  if(!video)return;
-  video.addEventListener("ended",enterSeoulMoments,{once:true});
-  video.addEventListener("error",()=>enterSeoulMoments(),{once:true});
-  // iOS 등에서 자동 재생이 제한되면 화면을 한 번 터치하는 즉시 재생을 재시도합니다.
-  document.getElementById("introScreen").addEventListener("pointerdown",playSeoulIntro);
-  playSeoulIntro();
-})();
 
 
 // Google identity is verified on every private Photo Spots API request.
