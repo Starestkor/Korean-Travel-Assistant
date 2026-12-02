@@ -1,23 +1,24 @@
 
+
 const ALLOWED_ORIGINS = new Set([
-  "https://korean-travel-assistant.pages.dev",
-  "https://starestkor.github.io"
+  "https://starestkor.github.io",
+  "https://korean-travel-assistant.pages.dev"
 ]);
 
 const DEFAULT_ORIGIN = "https://starestkor.github.io";
 
-export function cors(origin = DEFAULT_ORIGIN) {
-  const headers = {
+export function cors(origin) {
+  const allowedOrigin = ALLOWED_ORIGINS.has(origin)
+    ? origin
+    : DEFAULT_ORIGIN;
+
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
-
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
-    headers["Access-Control-Allow-Origin"] = origin;
-  }
-
-  return headers;
 }
 
 export function json(data, status = 200, origin = DEFAULT_ORIGIN) {
@@ -31,12 +32,13 @@ export function json(data, status = 200, origin = DEFAULT_ORIGIN) {
 }
 
 export function preflight(origin = DEFAULT_ORIGIN) {
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response(null, { status: 403 });
+  }
+
   return new Response(null, {
     status: 204,
-    headers: {
-      ...cors(origin),
-      "Access-Control-Max-Age": "86400"
-    }
+    headers: cors(origin || DEFAULT_ORIGIN)
   });
 }
 
@@ -56,24 +58,37 @@ export async function verifyGoogle(request, env) {
     throw new Error("Google login required");
   }
 
-  const res = await fetch(
+  const response = await fetch(
     "https://oauth2.googleapis.com/tokeninfo?id_token=" +
     encodeURIComponent(token)
   );
 
-  if (!res.ok) {
+  if (!response.ok) {
     throw new Error(
       "Google token expired or invalid. Please sign in again."
     );
   }
 
-  const info = await res.json();
+  const info = await response.json();
+
+  const validIssuer = [
+    "accounts.google.com",
+    "https://accounts.google.com"
+  ].includes(info.iss);
+
+  const validAudience = info.aud === env.GOOGLE_CLIENT_ID;
+  const validExpiration =
+    Number(info.exp) * 1000 > Date.now();
+
+  const validEmail =
+    info.email_verified === "true" ||
+    info.email_verified === true;
 
   if (
-    info.aud !== env.GOOGLE_CLIENT_ID ||
-    !["accounts.google.com", "https://accounts.google.com"].includes(info.iss) ||
-    Number(info.exp) * 1000 < Date.now() ||
-    info.email_verified !== "true" ||
+    !validAudience ||
+    !validIssuer ||
+    !validExpiration ||
+    !validEmail ||
     !info.sub
   ) {
     throw new Error("Google account verification failed");
